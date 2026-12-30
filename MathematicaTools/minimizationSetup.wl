@@ -79,10 +79,10 @@ ResourceFunction["AddCodeCompletion"]["idealGenerators"][
 (* Core code of MinPhiQNp, MinPhiPoly, and refineETF *)
 Options[iMinPhi] = ReplaceOptions[Options[FindMinimum], {MaxIterations -> 1000}];
 Options[iMinPhi] = Join[{"EarlyAbort" -> True, Normalize -> False,
-    "IdealGenerators" -> {"Tight", "EquiangularWelch", "UnitNorm"}}, 
-   Options[iMinPhi]];
-iMinPhi[Phi0_, p_, c_, fn_Symbol, opts : OptionsPattern[]] := Block[{a, b,
-  d, n, wprec, gprec, var, target, f, obj, gen, min, aborted, smonitor, iopts},
+    "IdealGenerators" -> {"Tight", "EquiangularWelch", "UnitNorm"},
+   TimeConstraint -> Infinity}, Options[iMinPhi]];
+iMinPhi[Phi0_, p_, c_, fn_Symbol, opts : OptionsPattern[]] := Block[{a, b, d,
+  n, wprec, gprec, var, target, f, obj, gen, min, aborted, smonitor, t, iopts},
   {d, n} = Dimensions[Phi0];
   wprec = OptionValue[WorkingPrecision];
   gprec = OptionValue[PrecisionGoal];
@@ -120,13 +120,14 @@ iMinPhi[Phi0_, p_, c_, fn_Symbol, opts : OptionsPattern[]] := Block[{a, b,
     min = {f[#], #} & @ var;
     );
    ];
+  t = OptionValue[TimeConstraint];
   iopts = {MaxIterations -> OptionValue[MaxIterations]};
   iopts = Join[{StepMonitor :> smonitor}, {opts}, iopts];
   iopts = FilterRules[iopts, Options[FindMinimum]];
-  CheckAbort[
+  TimeConstrained[CheckAbort[
    min = FindMinimum[obj, varcons[Phi0], Evaluate[iopts]],
    aborted = True;
-   ];
+   ], t];
   If[! aborted,
    min[[2]] = var /. min[[2]];
    If[fn === MinPhiPoly || fn === refineETF,
@@ -143,8 +144,8 @@ ResourceFunction["AddCodeCompletion"]["iMinPhi"][
 (* vector list, p, options *)
 Options[MinPhiQNp] = {Method -> "QuasiNewton", MaxIterations -> 1000};
 Options[MinPhiQNp] = ReplaceOptions[Options[FindMinimum], Options[MinPhiQNp]];
-Options[MinPhiQNp] =
-  Join[{"EarlyAbort" -> True, Normalize -> False}, Options[MinPhiQNp]];
+Options[MinPhiQNp] = Join[{"EarlyAbort" -> True, Normalize -> False,
+    TimeConstraint -> Infinity}, Options[MinPhiQNp]];
 MinPhiQNp[Phi0_, p_?NumericQ, opts : OptionsPattern[]] :=
  iMinPhi[Phi0, p, 0, MinPhiQNp, opts, Method -> OptionValue[Method]]
 ResourceFunction["AddCodeCompletion"]["MinPhiQNp"][
@@ -170,8 +171,8 @@ ResourceFunction["AddCodeCompletion"]["MinPhiPA"][None, RepeatOptions[MinPhiPA]]
 (* vector list, p, c, options *)
 Options[MinPhiPoly] = {Method -> "Newton", MaxIterations -> 1000};
 Options[MinPhiPoly] = ReplaceOptions[Options[FindMinimum], Options[MinPhiPoly]];
-Options[MinPhiPoly] =
-  Join[{"EarlyAbort" -> True, Normalize -> False}, Options[MinPhiPoly]];
+Options[MinPhiPoly] = Join[{"EarlyAbort" -> True, Normalize -> False,
+   TimeConstraint -> Infinity}, Options[MinPhiPoly]];
 MinPhiPoly[Phi0_, p_ : 4, c_ : 1, opts : OptionsPattern[]] :=
  iMinPhi[Phi0, p, c, MinPhiPoly, opts, Method -> OptionValue[Method]] /;
   NumericQ[p] && NumericQ[c]

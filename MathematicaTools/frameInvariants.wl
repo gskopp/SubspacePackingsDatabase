@@ -87,11 +87,8 @@ momentCore[array_, m_, OptionsPattern[]] := Module[{gprec, wprec, type, Tm, CS},
    True, Return[$Failed]
    ];
   CS = OptionValue[Method];
-  If[CS === Automatic,
-   If[wprec === MachinePrecision,
-    CS = "CompensatedSummation",
-    CS = Automatic
-    ]
+  If[CS === Automatic && wprec === MachinePrecision,
+    CS = "CompensatedSummation"
    ];
   If[OptionValue["ND"],
    Do[Tm[[i, i, All]] = Tm[[i, All, i]] = Tm[[All, i, i]] = 0, {i, Length[Tm]}]
